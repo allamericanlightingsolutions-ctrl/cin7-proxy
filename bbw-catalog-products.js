@@ -37,9 +37,22 @@ function install(app, { verifyCatalogUser, verifyAdmin, supabaseRest, serviceKey
     }
   });
 
+  // Jonathan's existing catalog account may add/refresh BBW products only.
+  // Keep the server's other administrator checks unchanged.
+  async function verifyProductEditor(req) {
+    try { return await verifyAdmin(req, { staticOnly: true }); }
+    catch (_) { /* Check the explicitly authorized product editor next. */ }
+    const user = await verifyCatalogUser(req);
+    if (user?.id !== '783a4edc-a214-495f-b0f2-6d31968fb0da'
+      || String(user.email || '').trim().toLowerCase() !== 'jonathan.zamudio@allamericanlightingsolutions.com') {
+      throw new Error('BBW product editor access is required.');
+    }
+    return user;
+  }
+
   app.post('/api/bbw/catalog-products', async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    try { await verifyAdmin(req, { staticOnly: true }); }
+    try { await verifyProductEditor(req); }
     catch { return res.status(403).json({ error: 'An authorized BBW administrator is required.' }); }
     const sku = skuKey(req.body?.sku);
     if (!sku || sku.length > 80 || /[\u0000-\u001f\u007f]/.test(sku) || sku === '07-WPTSR-3CCT') {
@@ -83,3 +96,4 @@ function install(app, { verifyCatalogUser, verifyAdmin, supabaseRest, serviceKey
 }
 
 module.exports = { install };
+
