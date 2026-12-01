@@ -7,6 +7,13 @@ const {AALS_BRANCH,evaluateInventory,unavailable,inventoryNotes,needsInitialInve
 const SUPABASE_SERVICE_ROLE_KEY=process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 const app = express();
+
+// Shared team emails use existing server-only configuration; no Cin7 calls.
+app.get('/api/team-notifications/health', (req,res)=>res.json({ok:true,version:1}));
+import('./team-notification-runner.mjs').then(({installTeamNotificationWorker})=>{
+  installTeamNotificationWorker({fetcher:fetch,env:name=>process.env[name]});
+}).catch(()=>console.error('Team notification module could not start'));
+
 const PORT = process.env.PORT || 3000;
 
 function tomorrowIsoDateV21(){
@@ -3114,6 +3121,7 @@ module.exports = {
 // Default window is current-year June and July:
 // start = YYYY-06-01, end exclusive = YYYY-08-01.
 // Existing Operations changes are still preserved because v16 ignore-duplicates remains active.
+
 
 
 
